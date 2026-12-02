@@ -1,9 +1,0 @@
-#TabsToolbar {
-    visibility: collapse;
-}
-:root[tabsintitlebar] #toolbar-menubar[autohide="true"] {
-  visibility: hidden;
-}
-#sidebar-header {
-  display: none;
-}
