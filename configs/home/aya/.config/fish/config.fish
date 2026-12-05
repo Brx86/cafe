@@ -1,14 +1,14 @@
 if status is-interactive
     # Commands to run in interactive sessions can go here
     set -g PATH $HOME/.local/bin $PATH
-    export EDITOR=nano
+    export EDITOR=msedit
     export BAT_THEME=OneHalfDark
-    alias ll    'exa -lh --time-style long-iso --icons'
-    alias clip  'curl -F file=@- https://envs.sh'
+    alias ll    'exa -lh --time-style long-iso --icons auto'
+    alias clip  'curl -Fc=@- https://shz.al'
     abbr ba     'bat -Sn'
     abbr c      'cd ..'
     abbr cg     'curl google.com'
-    abbr cip    'curl ip.shakaianee.top'
+    abbr cip    'curl cip.cc'
     abbr dk     'docker'
     abbr es     'exercism submit src/*'
     abbr up     'docker compose up'
