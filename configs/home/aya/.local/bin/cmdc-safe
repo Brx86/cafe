@@ -36,6 +36,9 @@ bwrap \
   --bind-try "$USER_HOME/.config/mise" "$USER_HOME/.config/mise" \
   --bind-try "$USER_HOME/.go" "$USER_HOME/.go" \
   --bind-try "$USER_HOME/.cache/go-build" "$USER_HOME/.cache/go-build" \
+  --bind-try "$USER_HOME/.config/uv" "$USER_HOME/.config/uv" \
+  --bind-try "$USER_HOME/.cache/uv" "$USER_HOME/.cache/uv" \
+  --bind-try "$USER_HOME/.local/share/uv" "$USER_HOME/.local/share/uv" \
   --chdir "$PROJECT_DIR" \
   --unshare-pid \
   --die-with-parent \
