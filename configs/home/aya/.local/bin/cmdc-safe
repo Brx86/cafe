@@ -3,6 +3,7 @@ set -e
 
 PROJECT_DIR="$(pwd)"
 USER_HOME="$HOME"
+USER_ID="$(id -u)"
 
 # 加载 mise 环境
 if command -v mise >/dev/null 2>&1; then
@@ -14,32 +15,52 @@ export PATH="$PNPM_HOME/bin:$PATH"
 export AGENT_BROWSER_EXECUTABLE_PATH='/bin/chromium'
 export AGENT_BROWSER_PROFILE="$USER_HOME/.agent-browser/profile"
 
-mkdir -p "$USER_HOME/.agent-browser/profile"
+bwrap_args=(
+  # 基础只读系统目录与虚拟文件系统
+  --ro-bind /usr /usr
+  --ro-bind /bin /bin
+  --ro-bind /lib /lib
+  --ro-bind /etc /etc
+  --ro-bind-try /lib64 /lib64
+  --ro-bind-try /run/user/$USER_ID /run/user/$USER_ID
+  --proc /proc
+  --dev /dev
+  --tmpfs /tmp
 
-bwrap \
-  --ro-bind /usr /usr \
-  --ro-bind /bin /bin \
-  --ro-bind /lib /lib \
-  --ro-bind-try /lib64 /lib64 \
-  --ro-bind-try /usr/local /usr/local \
-  --ro-bind /etc /etc \
-  --proc /proc \
-  --dev /dev \
-  --tmpfs /tmp \
-  --bind "$PROJECT_DIR" "$PROJECT_DIR" \
-  --bind "$USER_HOME/.commandcode" "$USER_HOME/.commandcode" \
-  --bind "$USER_HOME/.agent-browser" "$USER_HOME/.agent-browser" \
-  --bind-try "$USER_HOME/.local/bin" "$USER_HOME/.local/bin" \
-  --bind-try "$USER_HOME/.local/share/mise" "$USER_HOME/.local/share/mise" \
-  --bind-try "$PNPM_HOME" "$PNPM_HOME" \
-  --bind-try "$USER_HOME/.config/go" "$USER_HOME/.config/go" \
-  --bind-try "$USER_HOME/.config/mise" "$USER_HOME/.config/mise" \
-  --bind-try "$USER_HOME/.go" "$USER_HOME/.go" \
-  --bind-try "$USER_HOME/.cache/go-build" "$USER_HOME/.cache/go-build" \
-  --bind-try "$USER_HOME/.config/uv" "$USER_HOME/.config/uv" \
-  --bind-try "$USER_HOME/.cache/uv" "$USER_HOME/.cache/uv" \
-  --bind-try "$USER_HOME/.local/share/uv" "$USER_HOME/.local/share/uv" \
-  --chdir "$PROJECT_DIR" \
-  --unshare-pid \
-  --die-with-parent \
-  commandcode --yolo "$@"
+  # 必须存在的可读写目录
+  --bind "$PROJECT_DIR" "$PROJECT_DIR"
+  --bind "$USER_HOME/.commandcode" "$USER_HOME/.commandcode"
+  
+  # 沙箱进程与工作目录控制
+  --unshare-pid
+  --unshare-ipc
+  --new-session
+  --die-with-parent
+  --chdir "$PROJECT_DIR"
+)
+
+# 可选读写挂载目录
+optional_bind_dirs=(
+  # 本地工具与包管理器
+  "$USER_HOME/.local/bin"
+  "$USER_HOME/.local/share/mise"
+  "$USER_HOME/.config/mise"
+  "$USER_HOME/.agent-browser"
+  "$PNPM_HOME"
+  
+  # Go 工具链与构建缓存
+  "$USER_HOME/.config/go"
+  "$USER_HOME/.go"
+  "$USER_HOME/.cache/go-build"
+
+  # uv 配置与缓存
+  "$USER_HOME/.config/uv"
+  "$USER_HOME/.cache/uv"
+  "$USER_HOME/.local/share/uv"
+)
+
+for dir in "${optional_bind_dirs[@]}"; do
+  bwrap_args+=(--bind-try "$dir" "$dir")
+done
+
+bwrap "${bwrap_args[@]}" commandcode --yolo "$@"
